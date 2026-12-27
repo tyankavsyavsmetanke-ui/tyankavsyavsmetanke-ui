@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Секретное сообщение</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #050507;
+      color: #ffffff;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #terminal-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px;
+      z-index: 10;
+      background-color: #050507;
+      cursor: pointer;
+      transition: opacity 0.8s ease;
+    }
+
+    #terminal-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .terminal-box {
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .line {
+      font-size: clamp(13px, 3.6vw, 16px);
+      line-height: 1.6;
+      margin-bottom: 6px;
+      min-height: 1.6em;
+      word-break: break-word;
+    }
+
+    .sys-tag {
+      color: #e63956;
+      font-weight: bold;
+    }
+
+    .sys-text {
+      color: #ff6b81;
+    }
+
+    .status-tag {
+      color: #b0b3b8;
+    }
+
+    .status-ready {
+      color: #4cd137;
+      font-weight: bold;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .prompt-line {
+      margin-top: 22px;
+      color: #e2e4e8;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .secret-btn {
+      margin-top: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      background: rgba(230, 57, 86, 0.14);
+      border: 1px solid #e63956;
+      border-radius: 6px;
+      color: #ff758c;
+      font-family: inherit;
+      font-size: clamp(13px, 3.5vw, 15px);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(230, 57, 86, 0.25);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.5s ease, transform 0.5s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .secret-btn.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .secret-btn:active {
+      background: rgba(230, 57, 86, 0.3);
+      box-shadow: 0 0 28px rgba(230, 57, 86, 0.5);
+    }
+
+    .hint-text {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #6c7078;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 15px;
+      background-color: #ff6b81;
+      vertical-align: middle;
+      margin-left: 3px;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    #heart-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    #heart-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #heart-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .love-word {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(0.7);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .love-word.show {
+      opacity: var(--target-opacity, 0.9);
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #apology-message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -44%) scale(0.95);
+      text-align: center;
+      max-width: 78vw;
+      padding: 14px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: clamp(18px, 5vw, 26px);
+      font-weight: 500;
+      line-height: 1.35;
+      color: #ffffff;
+      text-shadow:
+        0 0 12px rgba(255, 77, 109, 0.9),
+        0 0 26px rgba(255, 77, 109, 0.65),
+        0 2px 8px rgba(0, 0, 0, 0.95);
+      background: radial-gradient(circle, rgba(5, 5, 7, 0.85) 35%, rgba(5, 5, 7, 0) 100%);
+      border-radius: 16px;
+      opacity: 0;
+      transition: opacity 2.2s ease, transform 2.2s ease;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    #apology-message.reveal {
+      opacity: 1;
+      transform: translate(-50%, -48%) scale(1);
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.03); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.02); }
+      70% { transform: scale(1); }
+    }
+
+    #heart-container.beating {
+      animation: heartbeat 2.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="terminal-screen">
+    <div class="terminal-box">
+      <div class="line" id="line-1"></div>
+      <div class="line" id="line-2"></div>
+      <div class="line prompt-line" id="line-3">&gt; Секретное сообщение для тебя, открой его</div>
+      <button class="secret-btn" id="open-btn" type="button">
+        <span>🔒</span>
+        <span>СЕКРЕТНОЕ СООБЩЕНИЕ</span>
+      </button>
+      <div class="hint-text" id="hint-text">(или просто нажми в любом месте)</div>
+    </div>
+  </div>
+
+  <div id="heart-screen">
+    <div id="heart-container">
+      <div id="apology-message">прости меня кися что я такой</div>
+    </div>
+  </div>
+
+  <script>
+    const phrases = [
+      "Я тебя люблю", "I love you", "Te amo", "Je t'aime", "Ti amo",
+      "Ich liebe dich", "사랑해", "愛してる", "我爱你", "Seni seviyorum",
+      "Kocham cię", "Eu te amo", "Jag älskar dig", "Anh yêu em", "Σ' αγαπώ",
+      "Aku cinta kamu", "Ik hou van jou", "Я тебе кохаю", "ฉันรักเธอ", "Miluji tě",
+      "Szeretlek", "Te iubesc", "Jeg elsker deg", "Jeg elsker dig", "Rakastan sinua"
+    ];
+
+    const colors = [
+      "#ff4d6d", "#ff758f", "#ff8fa3", "#ffb3c1", "#ffffff", "#e63956", "#ffccd5"
+    ];
+
+    const line1El = document.getElementById("line-1");
+    const line2El = document.getElementById("line-2");
+    const line3El = document.getElementById("line-3");
+    const openBtn = document.getElementById("open-btn");
+    const hintText = document.getElementById("hint-text");
+    const terminalScreen = document.getElementById("terminal-screen");
+    const heartScreen = document.getElementById("heart-screen");
+    const heartContainer = document.getElementById("heart-container");
+    const apologyMessage = document.getElementById("apology-message");
+
+    let started = false;
+
+    function runTerminalIntro() {
+      const part1 = "[system] ";
+      const part2 = "Initializing heart.PROTOCOL_v2.0...";
+      let i = 0;
+
+      line1El.innerHTML = '<span class="cursor"></span>';
+
+      const timer = setInterval(() => {
+        i++;
+        const currentText = (part1 + part2).slice(0, i);
+        if (i <= part1.length) {
+          line1El.innerHTML = '<span class="sys-tag">' + currentText + '</span><span class="cursor"></span>';
+        } else {
+          const p2 = currentText.slice(part1.length);
+          line1El.innerHTML = '<span class="sys-tag">' + part1 + '</span><span class="sys-text">' + p2 + '</span><span class="cursor"></span>';
+        }
+
+        if (i >= (part1 + part2).length) {
+          clearInterval(timer);
+          line1El.innerHTML = '<span class="sys-tag">' + part1 + '</span><span class="sys-text">' + part2 + '</span>';
+          line2El.innerHTML = '<span class="status-tag">[status] </span><span class="status-ready" id="ready-badge">READY</span>';
+
+          setTimeout(() => {
+            document.getElementById("ready-badge").style.opacity = "1";
+          }, 250);
+
+          setTimeout(() => {
+            line3El.style.opacity = "1";
+          }, 600);
+
+          setTimeout(() => {
+            openBtn.classList.add("visible");
+            hintText.style.opacity = "1";
+          }, 950);
+        }
+      }, 38);
+    }
+
+    function startAmbientMusic() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+
+      const chords = [
+        [220.00, 261.63, 329.63, 493.88],
+        [174.61, 220.00, 261.63, 329.63],
+        [261.63, 329.63, 392.00, 493.88],
+        [196.00, 246.94, 293.66, 392.00]
+      ];
+
+      let step = 0;
+
+      function playArpeggioNote(freq, time, duration, volume) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, time);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(950, time);
+
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(volume, time + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(time);
+        osc.stop(time + duration + 0.05);
+      }
+
+      function scheduleLoop() {
+        const now = ctx.currentTime;
+        const chordIndex = Math.floor(step / 4) % chords.length;
+        const noteIndex = step % 4;
+        const chord = chords[chordIndex];
+
+        playArpeggioNote(chord[noteIndex], now, 1.8, 0.075);
+
+        if (noteIndex === 0) {
+          playArpeggioNote(chord[0] / 2, now, 2.6, 0.09);
+        }
+
+        step++;
+      }
+
+      scheduleLoop();
+      setInterval(scheduleLoop, 520);
+    }
+
+    function buildHeart() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const centerX = width / 2;
