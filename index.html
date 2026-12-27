@@ -363,3 +363,88 @@
       const width = window.innerWidth;
       const height = window.innerHeight;
       const centerX = width / 2;
+            const centerY = height / 2 - 15;
+      const scale = Math.min(width, height) / 38;
+
+      const points = new Array();
+      const totalPoints = 115;
+
+      for (let i = 0; i < totalPoints; i++) {
+        const t = (i / totalPoints) * Math.PI * 2;
+        const rawX = 16 * Math.pow(Math.sin(t), 3);
+        const rawY = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+
+        const layerOffset = (i % 3 - 1) * 0.11;
+        const x = centerX + rawX * scale * (1 + layerOffset);
+        const y = centerY + rawY * scale * (1 + layerOffset);
+
+        points.push({ x, y, index: i });
+      }
+
+      points.sort((a, b) => a.y - b.y);
+
+      const delayPerWord = 42;
+
+      points.forEach((pt, idx) => {
+        const span = document.createElement("span");
+        span.className = "love-word";
+        span.textContent = phrases[idx % phrases.length];
+
+        const color = colors[idx % colors.length];
+        const fontSize = Math.max(10, Math.min(16, Math.round(scale * (0.9 + (idx % 4) * 0.14))));
+        const targetOpacity = (0.65 + (idx % 4) * 0.1).toFixed(2);
+
+        span.style.left = pt.x + "px";
+        span.style.top = pt.y + "px";
+        span.style.color = color;
+        span.style.fontSize = fontSize + "px";
+        span.style.setProperty("--target-opacity", targetOpacity);
+
+        if (color === "#ff4d6d" || color === "#e63956") {
+          span.style.textShadow = "0 0 8px rgba(255, 77, 109, 0.55)";
+        }
+
+        heartContainer.appendChild(span);
+
+        setTimeout(() => {
+          span.classList.add("show");
+        }, idx * delayPerWord);
+      });
+
+      const totalHeartTime = points.length * delayPerWord + 600;
+
+      setTimeout(() => {
+        heartContainer.classList.add("beating");
+        apologyMessage.classList.add("reveal");
+      }, totalHeartTime);
+    }
+
+    function launchExperience() {
+      if (started) return;
+      started = true;
+
+      startAmbientMusic();
+      terminalScreen.classList.add("hidden");
+
+      setTimeout(() => {
+        heartScreen.classList.add("active");
+        buildHeart();
+      }, 450);
+    }
+
+    terminalScreen.addEventListener("click", launchExperience);
+    openBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      launchExperience();
+    });
+
+    window.addEventListener("DOMContentLoaded", runTerminalIntro);
+  </script>
+</body>
+</html>
+
